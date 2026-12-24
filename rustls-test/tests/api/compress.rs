@@ -27,6 +27,24 @@ use super::provider;
 
 #[cfg(feature = "zlib")]
 #[test]
+fn client_offers_each_compression_algorithm_once() {
+    let provider = provider::DEFAULT_TLS13_PROVIDER;
+    let mut client_config = make_client_config(KeyType::default(), &provider);
+    client_config.cert_decompressors = vec![
+        rustls::compress::ZLIB_DECOMPRESSOR,
+        #[cfg(feature = "brotli")]
+        rustls::compress::BROTLI_DECOMPRESSOR,
+        &NeverDecompressor,
+    ];
+    let mut server_config = make_server_config(KeyType::default(), &provider);
+    server_config.cert_compressors = vec![rustls::compress::ZLIB_COMPRESSOR];
+
+    let (mut client, mut server, mut buf) = make_pair_for_configs(client_config, server_config);
+    buf.handshake(&mut client, &mut server);
+}
+
+#[cfg(feature = "zlib")]
+#[test]
 fn test_server_uses_cached_compressed_certificates() {
     static COMPRESS_COUNT: AtomicUsize = AtomicUsize::new(0);
 

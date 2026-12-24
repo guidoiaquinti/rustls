@@ -172,7 +172,8 @@ pub struct ClientConfig {
     ///
     /// If this is non-empty, the [RFC 8879] certificate compression
     /// extension is offered, and any compressed certificates are
-    /// transparently decompressed during the handshake.
+    /// transparently decompressed during the handshake. If multiple decompressors
+    /// support the same algorithm, it is offered once and the first one is used.
     ///
     /// This only applies to TLS1.3 connections.  It is ignored for
     /// TLS1.2 connections.
