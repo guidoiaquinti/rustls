@@ -98,7 +98,11 @@ impl<Data> UnbufferedConnectionCommon<Data> {
                             state: Err(err),
                         };
                     }
-                    Ok(r) => r,
+                    Ok(None) => {
+                        buffer.queue_discard(buffer_progress.take_discard());
+                        None
+                    }
+                    Ok(Some(msg)) => Some(msg),
                 }
             };
 

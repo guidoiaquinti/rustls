@@ -1025,7 +1025,12 @@ impl<Data> ConnectionCore<Data> {
             let (message, processed) = loop {
                 let message = match iter.next().transpose() {
                     Ok(Some(message)) => message,
-                    Ok(None) => return Ok(None),
+                    Ok(None) => {
+                        // Only rejected early records can have been consumed by
+                        // this iterator without yielding a message.
+                        buffer_progress.add_discard(iter.bytes_consumed());
+                        return Ok(None);
+                    }
                     Err(err) => return Err(self.handle_deframe_error(err, state)),
                 };
 

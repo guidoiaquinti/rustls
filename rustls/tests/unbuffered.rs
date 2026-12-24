@@ -291,6 +291,44 @@ fn early_data() {
     );
 }
 
+#[test]
+fn rejected_early_data_is_discarded_once() {
+    let provider = provider::default_provider();
+    let mut server_config = make_server_config(KeyType::Rsa2048, &provider);
+    server_config.max_early_data_size = 128;
+    server_config.alpn_protocols = vec![b"h2".to_vec()];
+    let mut client_config =
+        make_client_config_with_versions(KeyType::Rsa2048, &[&TLS13], &provider);
+    client_config.enable_early_data = true;
+    client_config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+    let client_config = Arc::new(client_config);
+
+    run(
+        client_config.clone(),
+        &mut NO_ACTIONS.clone(),
+        Arc::new(server_config.clone()),
+        &mut NO_ACTIONS.clone(),
+    );
+
+    server_config.alpn_protocols = vec![b"http/1.1".to_vec()];
+    let mut actions = Actions {
+        early_data_to_send: Some(&[0xaa; 64]),
+        ..NO_ACTIONS
+    };
+    let outcome = run(
+        client_config,
+        &mut actions,
+        Arc::new(server_config),
+        &mut NO_ACTIONS.clone(),
+    );
+    assert!(actions.early_data_to_send.is_none());
+    assert!(
+        outcome
+            .server_received_early_data
+            .is_empty()
+    );
+}
+
 fn run(
     client_config: Arc<ClientConfig>,
     client_actions: &mut Actions,

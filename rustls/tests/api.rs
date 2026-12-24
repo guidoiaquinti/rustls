@@ -5373,6 +5373,29 @@ fn early_data_can_be_rejected_by_server() {
 }
 
 #[test]
+fn rejected_early_data_is_discarded_once() {
+    let (client_config, server_config) = early_data_configs();
+    let (mut client, mut server) = make_pair_for_arc_configs(&client_config, &server_config);
+    do_handshake(&mut client, &mut server);
+
+    let (mut client, mut server) = make_pair_for_arc_configs(&client_config, &server_config);
+    server.reject_early_data();
+    for _ in 0..2 {
+        client
+            .early_data()
+            .unwrap()
+            .write_all(&[0xaa; 400])
+            .unwrap();
+        transfer(&mut client, &mut server);
+        server.process_new_packets().unwrap();
+        server.process_new_packets().unwrap();
+    }
+
+    do_handshake(&mut client, &mut server);
+    assert!(!client.is_early_data_accepted());
+}
+
+#[test]
 fn early_data_is_limited_on_client() {
     let (client_config, server_config) = early_data_configs();
 
